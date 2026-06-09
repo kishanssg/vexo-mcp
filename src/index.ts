@@ -28,7 +28,7 @@ async function main(): Promise<void> {
   }
 
   const client = new VexoClient(cfg);
-  const server = new McpServer({ name: "vexo", version: "0.1.0" });
+  const server = new McpServer({ name: "vexo", version: "0.1.1" });
   registerTools(server, client, cfg);
 
   // Warm auth so credential problems surface in logs at startup (non-fatal:

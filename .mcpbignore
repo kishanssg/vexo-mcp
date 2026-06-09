@@ -25,3 +25,6 @@ coverage/
 # Vitest temp artifacts
 *.timestamp-*.mjs
 vitest.config.ts
+
+# Submission scaffolding (kept in-repo for convenience, not part of the bundle)
+docs/

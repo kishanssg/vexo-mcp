@@ -107,13 +107,21 @@ Build the installable bundle:
 npm run mcpb:build  # produces vexo-mcp.mcpb
 ```
 
-## Security & privacy
+## Security
 
 - **No secrets in the bundle.** Credentials come only from your config /
   environment and (in Claude Desktop) live in your OS keychain.
-- **No data collection.** This server talks only to the Vexo API you configure
-  and returns results to your MCP client. See [PRIVACY.md](./PRIVACY.md).
 - **Read-only.** It only reads events via Vexo's Export API; it never writes.
+
+## Privacy Policy
+
+This connector collects **no data**. It has no backend, telemetry, or analytics.
+Your Vexo credentials and queries go directly from your machine to the Vexo API
+you configure (default `https://api.vexo.co`); results return only to your MCP
+client. Credentials are stored solely in your OS keychain (or your own config)
+and are never transmitted to the author or any third party; event data exists
+only transiently in memory while a tool call is answered. Full policy:
+[PRIVACY.md](https://github.com/kishanssg/vexo-mcp/blob/master/PRIVACY.md).
 
 ## License
 

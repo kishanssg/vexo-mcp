@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "vexo-mcp",
   "display_name": "Vexo (Unofficial — Community)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Query your Vexo mobile analytics from Claude: event vocabulary, aggregated counts, per-day timelines, sessions, and raw events. Unofficial / community project — not affiliated with or endorsed by Vexo.",
   "long_description": "An unofficial Model Context Protocol server for the Vexo analytics Export API. Authenticate with your own Vexo email/password (stored securely in your OS keychain) and ask Claude questions about any Vexo app you have access to. Because Vexo's Export API is an event firehose with a 5-requests/minute limit, this connector exposes purpose-built aggregation tools and keeps date windows tight rather than acting as a bulk exporter.",
   "author": {
@@ -13,6 +13,7 @@
   "documentation": "https://github.com/kishanssg/vexo-mcp#readme",
   "support": "https://github.com/kishanssg/vexo-mcp/issues",
   "license": "MIT",
+  "privacy_policies": ["https://github.com/kishanssg/vexo-mcp/blob/master/PRIVACY.md"],
   "icon": "icon.png",
   "keywords": ["vexo", "analytics", "mobile", "react-native", "events", "unofficial"],
   "server": {
