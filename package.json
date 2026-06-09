@@ -1,0 +1,56 @@
+{
+  "name": "@kishanssg/vexo-mcp",
+  "version": "0.1.0",
+  "description": "Unofficial / community Model Context Protocol server for Vexo mobile analytics. Query event vocabulary, aggregate counts, per-day timelines, sessions and raw events for any Vexo app. Not affiliated with or endorsed by Vexo.",
+  "type": "module",
+  "bin": {
+    "vexo-mcp": "build/index.js"
+  },
+  "files": [
+    "build",
+    "manifest.json",
+    "icon.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsc && node -e \"import('node:fs').then(fs=>fs.chmodSync('build/index.js',0o755))\"",
+    "watch": "tsc --watch",
+    "start": "node build/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "inspector": "npx @modelcontextprotocol/inspector node build/index.js",
+    "mcpb:build": "npm run build && npx @anthropic-ai/mcpb pack . vexo-mcp.mcpb"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "vexo",
+    "analytics",
+    "claude",
+    "unofficial"
+  ],
+  "author": "kishanssg",
+  "license": "MIT",
+  "homepage": "https://github.com/kishanssg/vexo-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kishanssg/vexo-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kishanssg/vexo-mcp/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^1.1.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

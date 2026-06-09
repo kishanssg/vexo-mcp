@@ -1,0 +1,11 @@
+node_modules/
+build/
+*.mcpb
+.env
+.env.*
+*.log
+.DS_Store
+coverage/
+
+# Vitest temp artifacts
+*.timestamp-*.mjs

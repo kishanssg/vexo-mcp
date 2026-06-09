@@ -1,0 +1,27 @@
+# Source & build tooling — the bundle ships compiled build/ only
+src/
+tests/
+tsconfig.json
+vitest.config.ts
+eslint.config.js
+.prettierrc
+
+# Repo / CI metadata
+.git/
+.github/
+.gitignore
+.vscode/
+
+# Secrets & local files (must never be bundled)
+.env
+.env.*
+*.log
+.DS_Store
+coverage/
+
+# Don't nest a built bundle inside another
+*.mcpb
+
+# Vitest temp artifacts
+*.timestamp-*.mjs
+vitest.config.ts
