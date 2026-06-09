@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "vexo-mcp",
   "display_name": "Vexo (Unofficial — Community)",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Query your Vexo mobile analytics from Claude: event vocabulary, aggregated counts, per-day timelines, sessions, and raw events. Unofficial / community project — not affiliated with or endorsed by Vexo.",
   "long_description": "An unofficial Model Context Protocol server for the Vexo analytics Export API. Authenticate with your own Vexo email/password (stored securely in your OS keychain) and ask Claude questions about any Vexo app you have access to. Because Vexo's Export API is an event firehose with a 5-requests/minute limit, this connector exposes purpose-built aggregation tools and keeps date windows tight rather than acting as a bulk exporter.",
   "author": {
@@ -77,9 +77,9 @@
     "default_lookback_days": {
       "type": "number",
       "title": "Default lookback days (optional)",
-      "description": "Window used by tools that take no dates (sessions, recent events). Default 30. Keep modest — Vexo allows only 5 requests/minute.",
+      "description": "Window used by tools that take no dates (sessions, recent events). Default 7. Keep modest — Vexo allows only 5 requests/minute (10k events/page), so high-volume apps should use 1–3 days.",
       "required": false,
-      "default": 30
+      "default": 7
     }
   },
   "compatibility": {

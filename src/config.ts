@@ -40,7 +40,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): VexoConfig {
   const password = clean(env.VEXO_PASSWORD);
   const groupKey = clean(env.VEXO_GROUP_KEY) ?? "";
 
-  let defaultLookbackDays = 30;
+  let defaultLookbackDays = 7;
   const lb = clean(env.VEXO_DEFAULT_LOOKBACK_DAYS);
   if (lb !== undefined) {
     const n = Number(lb);

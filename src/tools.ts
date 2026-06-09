@@ -14,7 +14,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 import type { VexoConfig } from "./config.js";
-import type { VexoClient } from "./vexo-client.js";
+import type { VexoClient, ScanResult } from "./vexo-client.js";
 import { parseDateMs, spanDays, isoMs, MAX_WINDOW_DAYS, DAY_MS } from "./util/dates.js";
 import {
   type VexoEvent,
@@ -71,7 +71,7 @@ On failure: { error }.`,
 
         const vocab = new Map<string, number>();
         let total = 0;
-        await client.scan(f, t, (e) => {
+        const result = await client.scan(f, t, (e) => {
           total++;
           const n = evName(e);
           vocab.set(n, (vocab.get(n) ?? 0) + 1);
@@ -85,6 +85,7 @@ On failure: { error }.`,
           total_events: total,
           distinct_event_names: vocab.size,
           event_names,
+          ...scanMeta(result, f, t, client),
         });
       } catch (e) {
         return err(asMsg(e));
@@ -138,7 +139,7 @@ matches are absent. On failure: { error }.`,
 
         // key: group||\u0000||event_name  ->  count
         const counts = new Map<string, number>();
-        await client.scan(f, t, (e) => {
+        const result = await client.scan(f, t, (e) => {
           if (!matchesFilters(e, filters)) return;
           let g = "";
           if (gb) {
@@ -173,6 +174,7 @@ matches are absent. On failure: { error }.`,
           rows: capped.rows,
           truncated: capped.truncated,
           ...(capped.truncated ? { total_count: capped.total_count } : {}),
+          ...scanMeta(result, f, t, client),
         });
       } catch (e) {
         return err(asMsg(e));
@@ -223,7 +225,7 @@ with no events are absent (a gap == no activity). On failure: { error }.`,
 
         // key: group||date||event_name -> count
         const counts = new Map<string, number>();
-        await client.scan(f, t, (e) => {
+        const result = await client.scan(f, t, (e) => {
           if (!matchesFilters(e, filters)) return;
           const name = evName(e);
           if (!nameFilter.has(name)) return;
@@ -263,6 +265,7 @@ with no events are absent (a gap == no activity). On failure: { error }.`,
           rows: capped.rows,
           truncated: capped.truncated,
           ...(capped.truncated ? { total_count: capped.total_count } : {}),
+          ...scanMeta(result, f, t, client),
         });
       } catch (e) {
         return err(asMsg(e));
@@ -316,7 +319,7 @@ screen_count = # of screen_view events. On failure: { error }.`,
         interface Sess { start: number; end: number; screen: number; count: number; lastTs: number; lastScreen?: string }
         // group -> sessionId -> Sess
         const groups = new Map<string, Map<string, Sess>>();
-        await client.scan(f, t, (e) => {
+        const result = await client.scan(f, t, (e) => {
           if (!matchesFilters(e, filters)) return;
           const gv = evDimension(e, gb);
           if (gv === undefined) return;
@@ -361,6 +364,7 @@ screen_count = # of screen_view events. On failure: { error }.`,
           rows: capped.rows,
           truncated: capped.truncated,
           ...(capped.truncated ? { total_count: capped.total_count } : {}),
+          ...scanMeta(result, f, t, client),
         });
       } catch (e) {
         return err(asMsg(e));
@@ -403,10 +407,17 @@ Returns: { filters, window, rows:[{timestamp, event_name, screen, session_id,
         const limit = Math.max(1, Math.min(Math.floor(n ?? 10), 50));
 
         const collected: Array<{ ts: number; e: VexoEvent }> = [];
-        await client.scan(f, t, (e) => {
-          if (!matchesFilters(e, filters)) return;
-          collected.push({ ts: e.serverReceivedDate ?? 0, e });
-        });
+        // Events arrive newest-first, so once we have `limit` matches we have the
+        // most recent ones — stop early instead of scanning the whole window.
+        const result = await client.scan(
+          f,
+          t,
+          (e) => {
+            if (!matchesFilters(e, filters)) return;
+            collected.push({ ts: e.serverReceivedDate ?? 0, e });
+          },
+          { shouldStop: () => collected.length >= limit }
+        );
         collected.sort((a, b) => b.ts - a.ts);
         const rows = collected.slice(0, limit).map(({ e }) => ({
           timestamp: e.serverReceivedHumanReadableDate ?? null,
@@ -422,6 +433,7 @@ Returns: { filters, window, rows:[{timestamp, event_name, screen, session_id,
           rows: capped.rows,
           truncated: capped.truncated,
           ...(capped.truncated ? { total_count: capped.total_count } : {}),
+          ...scanMeta(result, f, t, client),
         });
       } catch (e) {
         return err(asMsg(e));
@@ -468,7 +480,7 @@ capped at 15). On failure: { error }.`,
           const key = k ?? "unknown";
           m.set(key, (m.get(key) ?? 0) + 1);
         };
-        await client.scan(f, t, (e) => {
+        const result = await client.scan(f, t, (e) => {
           total++;
           bump(byType, evName(e));
           bump(byRoute, e.route);
@@ -494,6 +506,7 @@ capped at 15). On failure: { error }.`,
           top_devices: top(byDevice),
           by_country: top(byCountry),
           by_app_version: top(byVersion),
+          ...scanMeta(result, f, t, client),
         });
       } catch (e) {
         return err(asMsg(e));
@@ -505,3 +518,40 @@ capped at 15). On failure: { error }.`,
 function round1(n: number): number { return Math.round(n * 10) / 10; }
 function round2(n: number): number { return Math.round(n * 100) / 100; }
 function asMsg(e: unknown): string { return e instanceof Error ? e.message : String(e); }
+
+/**
+ * Build the completeness fields for a tool response. When a scan was cut short
+ * by Vexo's 5-req/min ceiling (events come newest-first, so we always have the
+ * most recent slice), return `complete:false` plus a `note` telling the model
+ * how much it saw and roughly how far to narrow the window for full coverage.
+ */
+function scanMeta(result: ScanResult, fromMs: number, toMs: number, client: VexoClient): Record<string, unknown> {
+  if (result.complete) return { complete: true };
+
+  if (result.scannedEvents === 0) {
+    return {
+      complete: false,
+      scanned_events: 0,
+      total_events_in_window: result.totalItems,
+      note:
+        `Vexo's 5-requests/minute limit is exhausted right now. Wait ~${client.secondsUntilSlot()}s ` +
+        `and retry, ideally with a narrower date window.`,
+    };
+  }
+
+  const days = Math.max(spanDays(fromMs, toMs), 0.001);
+  const frac = result.totalItems > 0 ? Math.min(result.scannedEvents / result.totalItems, 1) : 1;
+  const suggestDays = Math.max(0.04, Math.round(days * frac * 100) / 100);
+  const suggestHrs = Math.round(suggestDays * 24 * 10) / 10;
+  return {
+    complete: false,
+    scanned_events: result.scannedEvents,
+    total_events_in_window: result.totalItems,
+    note:
+      `PARTIAL — scanned the newest ${result.scannedEvents.toLocaleString()} of ` +
+      `~${result.totalItems.toLocaleString()} events in this ~${round2(days)}-day window ` +
+      `(Vexo caps export at 5 req/min, 10k events/page). For COMPLETE results narrow the window ` +
+      `to about ${suggestDays} day(s) (~${suggestHrs}h), or use vexo_get_recent_events for one ` +
+      `entity's latest activity.`,
+  };
+}
